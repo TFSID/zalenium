@@ -1,0 +1,76 @@
+# docker-compose.yml
+services:
+  zalenium:
+    image: dosel/zalenium:latest
+    container_name: zalenium
+    hostname: zalenium
+    # Privileged mode is required for Zalenium to spawn docker containers
+    privileged: true
+    # Wait for selenium image to be available
+    depends_on:
+      - selenium-preload
+    
+    ports:
+      # Selenium Grid Hub port
+      - "4444:4444"
+    
+    volumes:
+      # Docker socket access for spawning browser containers
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Video recordings storage
+      - /tmp/videos:/home/seluser/videos
+      # Optional: Screenshots storage
+      - /tmp/screenshots:/home/seluser/screenshots
+    
+    environment:
+      # Timezone configuration
+      - TZ=Asia/Jakarta
+      # Maximum number of browser containers to run simultaneously
+      - ZALENIUM_MAX_DOCKER_SELENIUM_CONTAINERS=10
+      # Screen width and height for browser sessions
+      - SCREEN_WIDTH=1920
+      - SCREEN_HEIGHT=1080
+      # Video recording settings (true/false)
+      - VIDEO_RECORDING_ENABLED=true
+      # Keep only failed test videos
+      - KEEP_ONLY_FAILED_TESTS=false
+      
+    command: >
+      start
+      --desiredContainers 2
+      --maxDockerSeleniumContainers 10
+      --screenWidth 1920
+      --screenHeight 1080
+      --timeZone "Asia/Jakarta"
+      --videoRecordingEnabled true
+      --keepOnlyFailedTests false
+      --seleniumImageName elgalu/selenium:latest
+    
+    # Automatic restart policy
+    restart: unless-stopped
+    
+    # Resource limits (optional but recommended)
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '2'
+          memory: 2G
+    
+    networks:
+      - zalenium-network
+
+  # Helper service to ensure selenium image is pulled
+  selenium-preload:
+    image: elgalu/selenium:latest
+    container_name: selenium-preload
+    command: /bin/true
+    restart: "no"
+    networks:
+      - zalenium-network
+
+networks:
+  zalenium-network:
+    driver: bridge
